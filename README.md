@@ -12,129 +12,64 @@ short_description: AI inventory crisis detection and automated purchase orders
 python_version: "3.10"
 ---
 
-# 🛒 E-Commerce Inventory Crisis Agent
+# Inventory Crisis Agent
 
-An AI-powered inventory monitoring agent that detects stockout crises before they kill your sales — and automatically triggers purchase orders, Slack alerts, and customer waitlist emails.
+Monitors store inventory for stockout risk and drafts purchase orders with Slack and supplier alerts.
 
-Built with **n8n** for workflow automation and **GPT-4o-mini** for intelligent crisis scoring.
+**Status:** Working prototype | **Stack:** Python, Gradio, n8n | **Run:** `python app.py`
 
----
+[What It Does](#what-it-does) · [Workflow Architecture](#workflow-architecture) · [Crisis Thresholds](#crisis-thresholds) · [Project Structure](#project-structure)
 
 ## What It Does
 
-- Monitors Shopify/WooCommerce stock levels every hour
-- Detects low inventory on fast-moving SKUs by cross-checking sales velocity and active ad spend
-- Auto-drafts purchase orders and emails them directly to suppliers
-- Posts restock alerts to Slack (#inventory-ops)
-- Emails waitlisted customers the moment a product is back in stock
+* **Stock monitoring**: Checks store inventory on an hourly schedule in the n8n workflow
+* **Risk scoring**: Compares stock with sales velocity and ad spend to estimate days until stockout
+* **Purchase orders**: Drafts purchase orders and supplier email text for crisis items
+* **Team alerts**: Posts Slack alerts and drafts waitlist customer email text
 
----
+## Workflow Architecture
 
-## Crisis Thresholds
-
-| Level | Days Remaining | Action |
-|-------|---------------|--------|
-| 🚨 CRITICAL | < 1 day | PO drafted + Slack alert + ad pause recommended |
-| ⚠️ HIGH | < 3 days | PO drafted + Slack alert |
-| 🔶 MEDIUM | < 7 days | Slack alert only |
-| ✅ OK | ≥ 7 days | Logged, no action |
-
----
-
-## n8n Workflow Architecture
+The n8n workflow fetches inventory, detects crisis items, and routes alerts to Slack, suppliers, and waitlist customers. The Gradio app includes sample scenarios plus a tab for entering SKU data.
 
 ```mermaid
 flowchart TD
-    A[Schedule Trigger - Every 1 Hour] --> B[Fetch Inventory - Shopify API]
-    B --> C[Detect Crisis - Code Node]
-    C --> D{Crisis Detected?}
-
-    D -- YES --> E[AI Agent - Generate PO and Alerts]
+    A[Hourly Schedule] --> B[Fetch Inventory]
+    B --> C[Detect Crisis Items]
+    C --> D{Crisis Detected}
+    D -->|YES| E[Draft Purchase Order and Alerts]
     E --> F[Post Slack Alert]
-    F --> G[Email Purchase Order to Supplier]
+    F --> G[Email Supplier]
     G --> H[Email Waitlist Customers]
-
-    D -- NO --> I[Log All Clear]
+    D -->|NO| I[Log All Clear]
 ```
 
----
+## Crisis Thresholds
 
-## n8n Workflow Link
+| Level | Days remaining | Action |
+| --- | --- | --- |
+| Critical | Under 1 day | Draft purchase order and Slack alert |
+| High | Under 3 days | Draft purchase order and Slack alert |
+| Medium | Under 7 days | Slack alert |
+| OK | At least 7 days | Logged |
 
-> 🔗 **[Live n8n Workflow](https://aravind5.app.n8n.cloud/workflow/wJE8jMWMsMCRZ2Ga)**
+Sample scenarios in the app use invented stock, sales, and ad spend inputs to show each crisis level.
 
----
+## Setup
 
-## App Tabs
+* **Install**: Run `pip install -r requirements.txt`
+* **Secret**: Add `OPENAI_API_KEY` in the Hugging Face Space settings or enter a key in the app
+* **Workflow**: Configure store, Slack, and email credentials in n8n
+* **Run locally**: Run `python app.py`
 
-### 🛒 Tab 1 — Live Demo
-Five pre-computed real-world scenarios demonstrating the agent's output with no API key required:
+## Project Structure
 
-| Product | Stock | Daily Sales | Ad Spend | Crisis Level |
-|---------|-------|-------------|----------|--------------|
-| Nike Air Max 2024 | 8 units | 45/day | $2,400/day | 🚨 CRITICAL |
-| Levi's 501 Jeans (Size 32) | 23 units | 12/day | $800/day | ⚠️ HIGH |
-| Sony WH-1000XM5 | 156 units | 8/day | $450/day | ✅ LOW |
-| Dyson V15 Vacuum | 3 units | 6/day | $1,200/day | 🚨 CRITICAL |
-| Organic Coffee Beans 1kg | 340 units | 22/day | $300/day | ✅ OK |
-
-### 📦 Tab 2 — Analyze Inventory
-Enter your own SKU data and OpenAI API key for a live GPT-4o-mini crisis assessment. Returns:
-- Crisis level classification
-- Days until stockout + estimated stockout date
-- Recommended purchase order quantity and cost
-- Auto-generated supplier email draft
-- Slack alert message
-- Waitlist customer email
-
-### ⚙️ Tab 3 — How It Works
-Step-by-step explanation of the n8n workflow with the full tech stack.
-
----
-
-## Setup for Hugging Face Spaces
-
-### Secrets (HF Space Settings → Variables and Secrets)
-
-| Secret Name | Description | Required |
-|-------------|-------------|----------|
-| `OPENAI_API_KEY` | Your OpenAI API key (sk-...) | Optional — users can enter in UI |
-
-To pre-fill the API key server-side, add this to `app.py`:
-
-```python
-import os
-api_key = os.getenv("OPENAI_API_KEY", "")
+```text
+inventory-crisis-agent/
+  app.py
+  requirements.txt
+  README.md
 ```
 
-Then set the default value of `api_key_input` to `api_key`.
+Built by Aravind Kumar. More systems at github.com/stack-overflow-survivor
 
-### Local Development
-
-```bash
-git clone https://huggingface.co/spaces/Darkweb007/inventory-crisis-agent
-cd inventory-crisis-agent
-pip install -r requirements.txt
-python app.py
-```
-
----
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Workflow Automation | n8n Cloud |
-| AI Scoring | GPT-4o-mini (OpenAI) |
-| E-Commerce Data | Shopify API / WooCommerce REST API |
-| Team Alerts | Slack API |
-| Email Delivery | Gmail Node / SMTP |
-| Ad Spend Data | Google Ads API / Meta Ads API |
-| UI Framework | Gradio 5.9.1 |
-| Hosting | Hugging Face Spaces |
-
----
-
-## License
-
-MIT — free to use, modify, and deploy.
+Part of a public AI engineering portfolio covering serving, agents, retrieval, and evaluation.

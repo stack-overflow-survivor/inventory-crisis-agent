@@ -1,17 +1,3 @@
----
-title: E-Commerce Inventory Crisis Agent
-emoji: 🛒
-colorFrom: red
-colorTo: red
-sdk: gradio
-sdk_version: 5.9.1
-app_file: app.py
-pinned: false
-license: mit
-short_description: AI inventory crisis detection and automated purchase orders
-python_version: "3.10"
----
-
 # Inventory Crisis Agent
 
 Monitors store inventory for stockout risk and drafts purchase orders with Slack and supplier alerts.
